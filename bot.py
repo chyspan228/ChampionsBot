@@ -46,8 +46,9 @@ logging.basicConfig(
     encoding="utf-8",
 )
 
-SLOTS = 8
-PER_CIRCLE = SLOTS - 1  # туров в одном круге (7)
+SLOTS = 6
+MATCHES = SLOTS // 2  # матчей в одном туре (3)
+PER_CIRCLE = SLOTS - 1  # туров в одном круге (5)
 MAX_TOURS = 56
 MAX_GOALS = 99
 
@@ -85,7 +86,7 @@ DEFAULT_DB = {
     "admins": [],
     "users": {},  # username -> id
     "teams": [None] * SLOTS,
-    "tours": 7,
+    "tours": PER_CIRCLE,
     "played": {},  # "тур:a:b" -> True (старые отметки без счёта)
     "results": {},  # "тур:a:b" -> [голы a, голы b]
     "dates": {},  # "тур:a:b" -> дата, когда админ внёс счёт (ДД.ММ.ГГГГ)
@@ -308,7 +309,7 @@ def standings():
     st = {i: {"p": 0, "w": 0, "d": 0, "l": 0, "gf": 0, "ga": 0, "pts": 0} for i in range(SLOTS)}
     for key, res in db["results"].items():
         t, a, b = map(int, key.split(":"))
-        if t >= db["tours"]:
+        if t >= db["tours"] or a >= SLOTS or b >= SLOTS:
             continue
         ga, gb = res
         for team, gf, gc in ((a, ga, gb), (b, gb, ga)):
@@ -591,11 +592,11 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         ud.pop("pending", None)
         await show(
             update,
-            f"Сейчас туров: <b>{db['tours']}</b>\nВ каждом туре 4 матча. 7 туров = 1 круг.\n"
+            f"Сейчас туров: <b>{db['tours']}</b>\nВ каждом туре {MATCHES} матча. {PER_CIRCLE} туров = 1 круг.\n"
             f"Выбери или введи своё число (1–{MAX_TOURS}):",
             Kb(
                 [
-                    [Btn(str(n), callback_data=f"tn:{n}") for n in (7, 14, 21, 24, 28)],
+                    [Btn(str(n), callback_data=f"tn:{n}") for n in (5, 10, 15, 20, 24)],
                     [Btn("✏️ Своё число", callback_data="tcustom")],
                     [BACK],
                 ]
@@ -617,7 +618,7 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     elif data == "sched":
         if not all_filled():
-            await show(update, "Сначала заполни все 8 слотов команд.", need_teams_kb())
+            await show(update, f"Сначала заполни все {SLOTS} слотов команд.", need_teams_kb())
             return
         await send_schedule(update)
         await update.effective_chat.send_message(
@@ -630,7 +631,7 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     elif data == "mark":
         if not all_filled():
-            await show(update, "Сначала заполни все 8 слотов команд.", need_teams_kb())
+            await show(update, f"Сначала заполни все {SLOTS} слотов команд.", need_teams_kb())
             return
         ud["pending"] = {"type": "markTour"}
         await show(update, f"Напиши номер тура (1–{db['tours']}):", Kb([[BACK]]))
