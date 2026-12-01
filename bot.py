@@ -595,7 +595,7 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
             f"Выбери или введи своё число (1–{MAX_TOURS}):",
             Kb(
                 [
-                    [Btn(str(n), callback_data=f"tn:{n}") for n in (7, 14, 21, 28)],
+                    [Btn(str(n), callback_data=f"tn:{n}") for n in (7, 14, 21, 24, 28)],
                     [Btn("✏️ Своё число", callback_data="tcustom")],
                     [BACK],
                 ]
